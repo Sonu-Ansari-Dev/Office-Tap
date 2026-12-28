@@ -1,24 +1,28 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Office Tap</title><link rel="stylesheet" href="style.css"></head>
+<title>Office Tap</title><link rel="stylesheet" href="style.css?v=2"></head>
 <body><main>
 <h1>Office Tap</h1><p id="msg" role="status"></p>
-<form id="login" hidden>
+<form id="login" class="card" hidden>
   <input id="email" type="email" placeholder="Work email" autocomplete="username" required>
   <input id="password" type="password" placeholder="Password" autocomplete="current-password" required>
-  <button>Sign in</button>
+  <button class="main">Sign in</button>
 </form>
 <section id="app" hidden>
-  <p id="who"></p>
-  <button id="go">Check in</button>
-  <p><label>Month <input id="month" type="month"></label></p>
-  <div class="scroll"><table><thead><tr><th>Name<th>In<th>Out<th>Hours</tr></thead><tbody id="rows"></tbody></table></div>
-  <button id="csv">Download CSV</button>
-  <button id="pw">Change password</button>
-  <button id="bye">Sign out</button>
+  <div class="card">
+    <p id="who"></p><h2 id="status"></h2>
+    <div class="stats"><p>In<b id="tin"></b></p><p>Out<b id="tout"></b></p><p>Hours<b id="thrs"></b></p></div>
+    <button id="go" class="main"></button>
+  </div>
+  <div class="card">
+    <div class="bar"><input id="month" type="month" aria-label="Month"><span id="total"></span></div>
+    <ul id="rows"></ul>
+    <button id="csv">Download CSV</button>
+  </div>
+  <button id="pw">Change password</button> <button id="bye">Sign out</button>
 </section>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="config.js"></script><script src="app.js"></script>
+<script src="config.js"></script><script src="app.js?v=2"></script>
 </body></html>
