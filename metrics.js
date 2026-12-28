@@ -32,7 +32,18 @@ function check(day, r, c) {
   return { met, over, pct: met ? 100 : Math.min(100, h * 20), text: met ? '✓' : h ? h.toFixed(1) : over ? '✗' : '' };
 }
 
+function showFields() {
+  const k = $('fkind').value;
+  $('times').hidden = k !== 'time';
+  $('why').hidden = k !== 'time' && k !== 'wfh';
+  $('save').textContent = k ? 'Save' : 'Remove';
+}
+$('fkind').onchange = showFields;
+showFields();
+
 async function showStats() {
+  $('week').classList.toggle('on', view === 'week');
+  $('month_view').classList.toggle('on', view === 'month');
   const pick = $('person');
   if (me.is_admin && !pick.options.length) {
     const { data } = await sb.from('profiles').select().order('full_name');
@@ -70,7 +81,7 @@ async function showStats() {
   $('score').textContent = got + ' of ' + goal + ' office days';
   $('verdict').textContent = failed ? 'Not compliant' : got >= goal ? 'Compliant' : 'On track';
   $('verdict').className = failed ? 'bad' : 'good';
-  $('sum').textContent = c.data.map(x => date(x.day) + ': ' + LABEL[x.kind] + ' (' + x.note + ')').join(' | ');
+  $('sum').textContent = c.data.map(x => date(x.day) + ': ' + LABEL[x.kind] + (x.note ? ' (' + x.note + ')' : '')).join(' | ');
 }
 
 for (const [id, v] of [['week', 'week'], ['month_view', 'month']]) $(id).onclick = () => { view = v; offset = 0; showStats(); };
@@ -81,8 +92,8 @@ $('save').onclick = async () => {
   const k = $('fkind').value, timed = k === 'time';
   if (!$('fday').value) return say('Pick a date.');
   const { error } = await sb.rpc('correct_day', { d: $('fday').value, k,
-    t_in: timed ? $('fin').value || null : null, t_out: timed ? $('fout').value || null : null, why: $('fnote').value });
+    t_in: timed ? $('fin').value || null : null, t_out: timed ? $('fout').value || null : null, why: $('why').hidden ? '' : $('fnote').value });
   say(error ? error.message : 'Correction saved.');
-  if (!error) showStats();
+  if (!error) { $('fnote').value = ''; showStats(); }
 };
 if (me) showStats();
