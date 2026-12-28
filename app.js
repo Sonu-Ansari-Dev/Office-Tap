@@ -63,6 +63,7 @@ async function refresh() {
   $('tout').textContent = time(t?.check_out);
   $('thrs').textContent = t ? dur(mins(t)) : '-';
 
+  window.showStats?.();
   $('area').textContent = t?.out_area || t?.in_area || '';
 
   const [y, m] = $('month').value.split('-').map(Number);

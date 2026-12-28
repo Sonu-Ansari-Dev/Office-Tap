@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Office Tap</title><link rel="stylesheet" href="style.css?v=2"></head>
+<title>Office Tap</title><link rel="stylesheet" href="style.css?v=5"></head>
 <body><main>
 <h1>Office Tap</h1><p id="msg" role="status"></p>
 <form id="login" class="card" hidden>
@@ -17,6 +17,19 @@
     <button id="go" class="main"></button>
   </div>
   <div class="card">
+    <select id="person" aria-label="Person" hidden></select>
+    <div class="bar"><button id="prev" aria-label="Previous">‹</button><button id="week">Week</button><button id="month_view">Month</button><button id="next" aria-label="Next">›</button></div>
+    <h2 id="score"></h2><b id="verdict"></b>
+    <div id="rings"></div><small id="sum"></small>
+    <details id="fix"><summary>Correct a day</summary>
+      <input id="fday" type="date" aria-label="Date">
+      <select id="fkind"><option value="leave">Leave</option><option value="holiday">Holiday</option><option value="wfh">WFH for work reasons</option><option value="time">Forgot to tap</option><option value="">Remove my correction</option></select>
+      <p>Times (only if you forgot to tap): <input id="fin" type="time" aria-label="In"> <input id="fout" type="time" aria-label="Out"></p>
+      <input id="fnote" placeholder="Reason" maxlength="200">
+      <button id="save">Save</button>
+    </details>
+  </div>
+  <div class="card">
     <div class="bar"><input id="month" type="month" aria-label="Month"><span id="total"></span></div>
     <ul id="rows"></ul>
     <button id="csv">Download CSV</button>
@@ -26,5 +39,5 @@
 </section>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="config.js"></script><script src="app.js?v=3"></script>
+<script src="config.js"></script><script src="app.js?v=5"></script><script src="metrics.js?v=5"></script>
 </body></html>
