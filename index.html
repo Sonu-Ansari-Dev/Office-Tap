@@ -1,45 +1,50 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Office Tap</title><link rel="stylesheet" href="style.css?v=6"></head>
-<body><main>
-<h1>Office Tap</h1><p id="msg" role="status"></p>
-<form id="login" class="card" hidden>
-  <input id="email" type="email" placeholder="Work email" autocomplete="username" required>
-  <input id="password" type="password" placeholder="Password" autocomplete="current-password" required>
-  <button class="main">Sign in</button>
-</form>
-<section id="app" hidden>
-  <div class="card">
-    <p id="who"></p><h2 id="status"></h2>
-    <div class="stats"><p>In<b id="tin"></b></p><p>Out<b id="tout"></b></p><p>Hours<b id="thrs"></b></p></div>
-    <p id="area"></p>
-    <button id="go" class="main"></button>
-  </div>
-  <div class="card">
-    <select id="person" aria-label="Person" hidden></select>
-    <div class="bar"><button id="prev" aria-label="Previous">‹</button><button id="week">Week</button><button id="month_view">Month</button><button id="next" aria-label="Next">›</button></div>
-    <h2 id="score"></h2><b id="verdict"></b>
-    <div id="rings"></div><small id="sum"></small>
-    <details id="fix"><summary>Correct a day</summary>
-      <div class="form">
-        <label>Date<input id="fday" type="date"></label>
-        <label>Type<select id="fkind"><option value="leave">Leave</option><option value="holiday">Holiday</option><option value="wfh">WFH for work reasons</option><option value="time">Forgot to tap</option><option value="">Remove my correction</option></select></label>
-        <div id="times" class="pair" hidden><label>In<input id="fin" type="time"></label><label>Out<input id="fout" type="time"></label></div>
-        <label id="why" hidden>Reason<input id="fnote" maxlength="200"></label>
-        <button id="save" class="main">Save</button>
-      </div>
-    </details>
-  </div>
-  <div class="card">
-    <div class="bar"><input id="month" type="month" aria-label="Month"><span id="total"></span></div>
-    <ul id="rows"></ul>
-    <button id="csv">Download CSV</button>
-  </div>
-  <button id="pw">Change password</button> <button id="bye">Sign out</button>
-<p><small>Area names &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors</small></p>
-</section>
+<title>Office Tap</title><link rel="stylesheet" href="style.css?v=7"></head>
+<body>
+<header><button id="burger" aria-label="Menu" hidden>☰</button><b>Office Tap</b><span id="who"></span></header>
+<p id="msg" role="status"></p>
+<form id="login" class="card" hidden><h2>Sign in</h2>
+  <label>Work email<input id="email" type="email" autocomplete="username" required></label>
+  <label>Password<input id="password" type="password" autocomplete="current-password" required></label>
+  <button class="main">Sign in</button></form>
+
+<dialog id="menu">
+  <button data-close>✕ Close</button>
+  <form id="profile"><h3>My profile</h3>
+    <label>Full name<input id="pname" required maxlength="80"></label>
+    <label>Job title<input id="ptitle" maxlength="80"></label>
+    <label>Phone<input id="pphone" type="tel" maxlength="20"></label>
+    <button class="main">Save profile</button></form>
+  <form id="pwform"><h3>Change password</h3>
+    <label>New password<input id="npw" type="password" minlength="8" autocomplete="new-password" required></label>
+    <button class="main">Update password</button></form>
+  <p id="mmsg" role="status"></p>
+  <button id="bye">Sign out</button>
+</dialog>
+
+<main id="app" hidden>
+  <label id="pickbox" hidden>Team member<select id="person"></select></label>
+  <section class="card" id="todaycard"><div><small>Today</small><h2 id="status"></h2><span id="today"></span></div><button id="go" class="main"></button></section>
+  <section class="card" id="info"></section>
+  <nav class="bar"><button id="prev" aria-label="Previous">‹</button><button id="week">Week</button><button id="month">Month</button><button id="next" aria-label="Next">›</button></nav>
+  <div class="kpis">
+    <div class="card"><small>Office days</small><b id="score"></b></div>
+    <div class="card"><small>Hours in office</small><b id="hrs"></b></div>
+    <div class="card"><small>Status</small><b id="verdict"></b></div></div>
+  <section class="card"><div id="rings"></div></section>
+  <section class="card" id="fixcard"><details id="fix"><summary>Correct a day</summary><div class="form">
+    <label>Date<input id="fday" type="date"></label>
+    <label>Type<select id="fkind"><option value="leave">Leave</option><option value="holiday">Holiday</option><option value="wfh">WFH for work reasons</option><option value="time">Forgot to tap</option><option value="">Remove my correction</option></select></label>
+    <div id="times" class="pair" hidden><label>In<input id="fin" type="time"></label><label>Out<input id="fout" type="time"></label></div>
+    <label id="why" hidden>Reason<input id="fnote" maxlength="200"></label>
+    <button id="save" class="main"></button></div></details></section>
+  <section class="card"><h3 id="range"></h3><div class="scroll"><table>
+    <thead><tr><th>Date<th>In<th>Out<th>Duration<th>In area<th>Out area<th>Correction</tr></thead><tbody id="rows"></tbody></table></div>
+    <button id="csv">Export CSV</button> <button id="teamcsv" hidden>Export team CSV</button></section>
+  <p><small>Area names © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors</small></p>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="config.js"></script><script src="app.js?v=6"></script><script src="metrics.js?v=6"></script>
+<script src="config.js"></script><script src="app.js?v=7"></script>
 </body></html>
