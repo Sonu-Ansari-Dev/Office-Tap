@@ -11,7 +11,8 @@ const at = (day, t) => new Date(day + 'T' + t.slice(0, 5) + ':00+05:30').getTime
 const dur = (a, b) => { if (!a || !b) return '-'; const m = Math.floor((b - a) / 6e4); return Math.floor(m / 60) + 'h ' + m % 60 + 'm'; };
 let me, people = [], view = 'week', offset = 0, seq = 0, shown = [], range = [];
 let tapped = new URLSearchParams(location.search).has('tap');
-const selected = () => people.find(p => p.id === $('person').value) || me;
+const selected = () => me.is_admin
+  ? people.filter(p => [...document.querySelectorAll('#people input:checked')].some(box => box.value === p.id)) : [me];
 
 async function start() {
   const { data: { session } } = await sb.auth.getSession();
@@ -23,8 +24,17 @@ async function start() {
   people = data;
   me = data.find(p => p.id === session.user.id);
   if (!me) return say('No profile found. Ask your admin.');
-  $('person').replaceChildren(...data.map(p => new Option(p.full_name, p.id, false, p.id === me.id)));
-  $('pickbox').hidden = $('teamcsv').hidden = !me.is_admin;
+  const kept = [...document.querySelectorAll('#people input:checked')].map(box => box.value);
+  $('people').replaceChildren(...data.map(p => {
+    const label = document.createElement('label'), box = document.createElement('input');
+    box.type = 'checkbox';
+    box.value = p.id;
+    box.checked = kept.length ? kept.includes(p.id) : p.id === me.id;
+    box.onchange = refresh;
+    label.append(box, p.full_name);
+    return label;
+  }));
+  $('pickbox').hidden = !me.is_admin;
   $('who').textContent = me.full_name;
   $('pname').value = me.full_name;
   $('ptitle').value = me.job_title || '';
@@ -89,11 +99,11 @@ function check(day, r, c) {
     text: met ? '✓' : h ? h.toFixed(1) : over ? '✗' : '' };
 }
 
-async function fetchAll(table, from, to, id) {
+async function fetchAll(table, from, to, ids) {
   const all = [];
   for (let i = 0; ; i += 1000) {
     let q = sb.from(table).select().gte('day', from).lte('day', to).order('day').order('user_id').range(i, i + 999);
-    if (id) q = q.eq('user_id', id);
+    q = q.in('user_id', ids);
     const { data, error } = await q;
     if (error) { say(error.message); throw error; }
     all.push(...data);
@@ -105,58 +115,87 @@ const record = (day, r, c) => [day, time(r?.check_in), time(r?.check_out),
   dur(Date.parse(r?.check_in), Date.parse(r?.check_out)), r?.in_area || '-', r?.out_area || '-',
   c ? LABEL[c.kind] + (c.in_time ? ' ' + c.in_time.slice(0, 5) + '-' + c.out_time.slice(0, 5) : '') + (c.note ? ': ' + c.note : '') : '-'];
 
-async function refresh() {
-  const mine = ++seq, p = selected(), list = weeks(), now = today();
-  range = [list[0][0], list.at(-1)[6]];
-  const [a, c, t] = await Promise.all([fetchAll('attendance', ...range, p.id),
-    fetchAll('corrections', ...range, p.id), fetchAll('attendance', now, now, p.id)]);
-  if (mine !== seq) return; // a newer request replaced this one
-  const own = p.id === me.id, td = t[0];
-  $('status').textContent = !td ? 'Not checked in' : td.check_out ? 'Checked out' : 'Checked in';
-  $('today').textContent = td ? 'In ' + time(td.check_in) + ' · Out ' + time(td.check_out) + ' · ' + (td.out_area || td.in_area || '') : '';
-  $('go').textContent = !td ? 'Check in' : td.check_out ? 'Update check-out' : 'Check out';
-  $('go').hidden = $('fixcard').hidden = !own;
-  $('info').textContent = [p.full_name, p.job_title, p.email, p.phone].filter(Boolean).join(' · ');
-  $('info').hidden = own;
-  $('week').classList.toggle('on', view === 'week');
-  $('month').classList.toggle('on', view === 'month');
-
-  const find = (rows, day) => rows.find(x => x.day === day);
+function score(list, a, c) {
   let got = 0, goal = 0, failed = 0, hours = 0;
-  $('rings').replaceChildren(...list.flatMap(week => {
+  const cells = [];
+  for (const week of list) {
     let met = 0, excused = 0, open = 0;
-    const cells = week.map((day, i) => {
-      const s = check(day, find(a, day), find(c, day));
+    week.forEach((day, i) => {
+      const s = check(day, a.find(x => x.day === day), c.find(x => x.day === day));
       hours += s.hours;
-      if (i > 4) return null;
+      if (i > 4) return;
+      cells.push([day, s]);
       if (s.excused) excused++; else if (s.met) met++; else if (!s.over) open++;
-      const el = document.createElement('div'), ring = document.createElement('div'), label = document.createElement('small');
-      el.className = s.over && !s.met ? 'missed' : '';
-      ring.className = 'ring';
-      ring.style.setProperty('--p', s.pct + '%');
-      ring.textContent = s.text;
-      label.textContent = date(day);
-      el.append(ring, label);
-      if (own) el.onclick = () => { $('fday').value = day; $('fix').open = true; };
-      return el;
-    }).filter(Boolean);
+    });
     const need = Math.max(0, NEEDED - excused);
     got += Math.min(met, need); goal += need;
     if (met + open < need) failed++;
-    return cells;
+  }
+  const verdict = failed ? 'Not compliant' : got >= goal ? 'Compliant' : 'On track';
+  return { got, goal, hours, cells, verdict };
+}
+
+function row(values) {
+  const tr = document.createElement('tr');
+  values.forEach(v => tr.insertCell().textContent = v);
+  return tr;
+}
+
+async function refresh() {
+  const mine = ++seq, picked = selected(), list = weeks(), now = today();
+  range = [list[0][0], list.at(-1)[6]];
+  const ids = picked.map(p => p.id), withMe = [...new Set([...ids, me.id])];
+  const [a, c, t] = await Promise.all([fetchAll('attendance', ...range, withMe),
+    fetchAll('corrections', ...range, withMe), fetchAll('attendance', now, now, withMe)]);
+  if (mine !== seq) return; // a newer request replaced this one
+  const of = (rows, id) => rows.filter(x => x.user_id === id);
+  const td = of(t, me.id)[0];
+  $('status').textContent = !td ? 'Not checked in' : td.check_out ? 'Checked out' : 'Checked in';
+  $('today').textContent = td ? 'In ' + time(td.check_in) + ' · Out ' + time(td.check_out) + ' · ' + (td.out_area || td.in_area || '') : '';
+  $('go').textContent = !td ? 'Check in' : td.check_out ? 'Update check-out' : 'Check out';
+  $('week').classList.toggle('on', view === 'week');
+  $('month').classList.toggle('on', view === 'month');
+  $('picked').textContent = 'Team members: ' + picked.length + ' of ' + people.length + ' selected';
+
+  const results = picked.map(p => ({ p, ...score(list, of(a, p.id), of(c, p.id)) }));
+  const total = key => results.reduce((sum, r) => sum + r[key], 0);
+  const one = results.length === 1 ? results[0] : null;
+  const bad = results.filter(r => r.verdict === 'Not compliant').length;
+  $('score').textContent = total('got') + ' / ' + total('goal');
+  $('hrs').textContent = total('hours').toFixed(1);
+  $('verdict').textContent = one ? one.verdict : results.length ? bad + ' of ' + results.length + ' not compliant' : '-';
+  $('verdict').className = bad ? 'bad' : 'good';
+
+  $('team').hidden = !me.is_admin;
+  $('summary').replaceChildren(...results.map(r => {
+    const d = of(t, r.p.id)[0];
+    return row([r.p.full_name, r.p.job_title || '-', r.p.phone || '-', r.p.email || '-',
+      !d ? 'Not in' : d.check_out ? 'Out ' + time(d.check_out) : 'In ' + time(d.check_in),
+      r.got + ' / ' + r.goal, r.hours.toFixed(1), r.verdict]);
   }));
-  $('score').textContent = got + ' / ' + goal;
-  $('hrs').textContent = hours.toFixed(1);
-  $('verdict').textContent = failed ? 'Not compliant' : got >= goal ? 'Compliant' : 'On track';
-  $('verdict').className = failed ? 'bad' : 'good';
+
+  const own = one?.p.id === me.id;
+  $('info').hidden = true;
+  $('fixcard').hidden = !own;
+  $('ringcard').hidden = !one;
+  $('rings').replaceChildren(...(one ? one.cells : []).map(([day, s]) => {
+    const el = document.createElement('div'), ring = document.createElement('div'), label = document.createElement('small');
+    el.className = s.over && !s.met ? 'missed' : '';
+    ring.className = 'ring';
+    ring.style.setProperty('--p', s.pct + '%');
+    ring.textContent = s.text;
+    label.textContent = date(day);
+    el.append(ring, label);
+    if (own) el.onclick = () => { $('fday').value = day; $('fix').open = true; };
+    return el;
+  }));
+
   $('range').textContent = 'Records: ' + date(range[0]) + ' to ' + date(range[1]);
-  shown = list.flat().filter(d => find(a, d) || find(c, d))
-    .map(d => [p.full_name, ...record(d, find(a, d), find(c, d))]);
-  $('rows').replaceChildren(...shown.map(row => {
-    const tr = document.createElement('tr');
-    row.slice(1).forEach((v, i) => tr.insertCell().textContent = i ? v : date(v));
-    return tr;
-  }));
+  shown = list.flat().flatMap(day => picked.map(p => {
+    const r = of(a, p.id).find(x => x.day === day), fix = of(c, p.id).find(x => x.day === day);
+    return r || fix ? [p.full_name, ...record(day, r, fix)] : null;
+  })).filter(Boolean);
+  $('rows').replaceChildren(...shown.map(([name, day, ...rest]) => row([name, date(day), ...rest])));
 }
 
 function download(rows, name) {
@@ -168,14 +207,6 @@ function download(rows, name) {
   link.click();
 }
 $('csv').onclick = () => download(shown, 'attendance');
-$('teamcsv').onclick = async () => {
-  const [a, c] = await Promise.all([fetchAll('attendance', ...range), fetchAll('corrections', ...range)]);
-  const key = x => x.user_id + '|' + x.day;
-  download([...new Set([...a, ...c].map(key))].sort().map(k => {
-    const [id, day] = k.split('|');
-    return [people.find(p => p.id === id)?.full_name, ...record(day, a.find(x => key(x) === k), c.find(x => key(x) === k))];
-  }), 'team');
-};
 
 $('login').onsubmit = async e => {
   e.preventDefault();
@@ -220,6 +251,7 @@ $('save').onclick = async () => {
 for (const v of ['week', 'month']) $(v).onclick = () => { view = v; offset = 0; refresh(); };
 $('prev').onclick = () => { offset--; refresh(); };
 $('next').onclick = () => { offset++; refresh(); };
-$('person').onchange = refresh;
+for (const [id, test] of [['all', () => true], ['none', () => false], ['onlyme', v => v === me.id]])
+  $(id).onclick = () => { document.querySelectorAll('#people input').forEach(box => box.checked = test(box.value)); refresh(); };
 $('go').onclick = punch;
 start();

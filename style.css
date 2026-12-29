@@ -24,3 +24,4 @@ label input,label select{display:block;width:100%;margin-top:.25rem;height:2.8re
 th{color:var(--mute);font-size:.8rem}th,td{padding:.5rem .6rem;border-bottom:1px solid var(--line)}
 dialog{margin:0;height:100%;max-height:100%;width:min(20rem,90vw);border:0;border-right:1px solid var(--line);background:var(--card);color:CanvasText}
 dialog::backdrop{background:#0008}dialog form{margin-top:1.5rem}dialog .main{width:100%}
+#people label{display:flex;gap:.5rem;align-items:center;margin:.4rem 0}#people input{width:auto;height:auto;margin:0}
